@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7](https://github.com/stalniy/skills/compare/v0.0.6...v0.0.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* adds client to spec-baking skill ([#17](https://github.com/stalniy/skills/issues/17)) ([bf4255b](https://github.com/stalniy/skills/commit/bf4255bd0a5986b8b49550813b0688b7d347ea23))
+
 ## [0.0.6](https://github.com/stalniy/skills/compare/v0.0.5...v0.0.6) (2026-11-26)
 
 
