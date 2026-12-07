@@ -1,5 +1,13 @@
 import { html, LitElement, nothing } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { graphLayout } from "../graph.js";
+
+const progressTime = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
+
+function renderProgressTime(timestamp) {
+  const received = new Date(timestamp);
+  return html`<time datetime=${timestamp} title=${received.toLocaleString()}>${progressTime.format(received)}</time>`;
+}
 
 class SpecReview extends LitElement {
   static properties = {
@@ -193,11 +201,36 @@ class SpecReview extends LitElement {
     await this.querySelector("review-action-dialog").open(action, node);
   }
 
+  renderActivity() {
+    const { message, error } = this.reviewStatus();
+    const updates = this.snapshot?.agent_status_updates ?? [];
+    const latest = updates.at(-1);
+    return html`
+      <section class="review-activity" aria-label="Review activity">
+        <p class=${error ? "review-state error" : "review-state"} role="status">${message}</p>
+        <div class="review-progress-latest" aria-live="polite" aria-atomic="true">${latest ? html`
+          <span class="sr-only">Latest model update</span>
+          ${renderProgressTime(latest.received_at)}
+          <span>${latest.message}</span>
+        ` : nothing}</div>
+        ${updates.length > 1 ? guard([updates], () => html`
+          <details class="review-history">
+            <summary>Earlier model updates</summary>
+            <ol role="list" aria-label="Earlier model updates, newest first" tabindex="0">
+              ${updates.slice(0, -1).reverse().map(({ message, received_at }) => html`
+                <li>${renderProgressTime(received_at)} <span>${message}</span></li>
+              `)}
+            </ol>
+          </details>
+        `) : nothing}
+      </section>
+    `;
+  }
+
   render() {
     const node = this.graph.byId.get(this.selectedId);
     const duration = reviewDuration(this.snapshot?.review, this.now);
     const complete = this.snapshot?.review?.status === "complete";
-    const { message, error } = this.reviewStatus();
     const emptyMessage = this.snapshot?.review ? "This graph has no decisions."
       : this.snapshot ? "Decision files appear here as the review progresses."
       : "Decisions will appear here as the review progresses.";
@@ -215,7 +248,7 @@ class SpecReview extends LitElement {
             <review-tabs .view=${this.view} @review-view-change=${this.changeView}></review-tabs>
             <time id="review-duration" ?hidden=${!duration} datetime=${duration?.dateTime ?? nothing}>${duration?.label}</time>
           </header>
-          <p class=${error ? "review-state error" : "review-state"} role="status">${message}</p>
+          ${this.renderActivity()}
           <review-graph
             id="graph-panel"
             class=${node ? "review-panel has-decision" : "review-panel"}
@@ -226,7 +259,6 @@ class SpecReview extends LitElement {
             .selectedId=${this.selectedId}
             .frontierSourceId=${this.frontierSourceId}
             .spinnerNodeId=${this.spinnerNodeId}
-            .progress=${this.snapshot?.agent_status_updates}
             .complete=${complete}
             .emptyMessage=${emptyMessage}
             .actions=${this.snapshot?.actions[node?.id]}

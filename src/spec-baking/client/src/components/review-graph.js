@@ -9,20 +9,12 @@ function position({ x, y }) {
   return `left: ${x}rem; top: ${y}rem`;
 }
 
-const progressTime = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
-
-function renderProgressTime(timestamp) {
-  const received = new Date(timestamp);
-  return html`<time datetime=${timestamp} title=${received.toLocaleString()}>${progressTime.format(received)}</time>`;
-}
-
 class ReviewGraph extends LitElement {
   static properties = {
     graph: { attribute: false },
     selectedId: { attribute: false },
     frontierSourceId: { attribute: false },
     spinnerNodeId: { attribute: false },
-    progress: { attribute: false },
     complete: { attribute: false },
     emptyMessage: { attribute: false },
     actions: { attribute: false },
@@ -200,35 +192,12 @@ class ReviewGraph extends LitElement {
     `;
   }
 
-  renderProgress() {
-    const latest = this.progress?.at(-1);
-    if (!latest) return nothing;
-    const history = this.progress.slice(0, -1).reverse();
-    return html`
-      <details class="graph-progress">
-        <summary>
-          ${renderProgressTime(latest.received_at)}
-          <span class="graph-progress-latest" aria-live="polite" aria-atomic="true">${latest.message}</span>
-          <span class="sr-only">Toggle model status history</span>
-        </summary>
-        ${history.length ? html`
-          <ol role="list" aria-label="Earlier model updates, newest first">
-            ${repeat(history, (_, index) => history.length - index, ({ message, received_at }) => html`
-              <li>${renderProgressTime(received_at)} <span>${message}</span></li>
-            `)}
-          </ol>
-        ` : nothing}
-      </details>
-    `;
-  }
-
   render() {
     const node = this.graph?.byId.get(this.selectedId);
     return html`
       <div id="graph-view" class="graph-view" tabindex="0" aria-label="Dependency mind map" @scroll=${this.drawGraph}>
         ${guard([this.graph, this.selectedId, this.frontierSourceId, this.spinnerNodeId, this.complete, this.emptyMessage],
           () => this.graph ? this.renderMap() : nothing)}
-        ${guard([this.progress, this.frontierSourceId === null], () => this.renderProgress())}
       </div>
       <div id="review-divider" class="splitter" role="separator" tabindex="0"
         aria-label="Resize graph and details" aria-controls="graph-view" aria-orientation="vertical"
