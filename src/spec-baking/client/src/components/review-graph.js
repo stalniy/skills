@@ -12,6 +12,7 @@ function position({ x, y }) {
 class ReviewGraph extends LitElement {
   static properties = {
     graph: { attribute: false },
+    visibility: { attribute: false },
     selectedId: { attribute: false },
     frontierSourceId: { attribute: false },
     spinnerNodeId: { attribute: false },
@@ -67,7 +68,7 @@ class ReviewGraph extends LitElement {
 
   updated(changed) {
     if (changed.has("selectedId") || changed.has("graph")) {
-      this.querySelector('button[aria-pressed="true"]')?.scrollIntoView({
+      this.querySelector('button[data-node-id][aria-pressed="true"]')?.scrollIntoView({
         block: "nearest", inline: "nearest", behavior: "instant", container: "nearest",
       });
     }
@@ -113,6 +114,11 @@ class ReviewGraph extends LitElement {
 
   selectDecision(id) {
     this.dispatchEvent(new CustomEvent("decision-select", { detail: id }));
+  }
+
+  changeVisibility(event) {
+    const { name, checked } = event.currentTarget;
+    this.dispatchEvent(new CustomEvent("graph-visibility-change", { detail: { [name]: checked } }));
   }
 
   clearSelection() {
@@ -166,7 +172,9 @@ class ReviewGraph extends LitElement {
     const { selectedId, spinnerNodeId, emptyMessage } = this;
     const waiting = this.frontierSourceId !== null;
     const count = nodes.filter(node => node.issue).length;
-    if (!nodes.length && !waiting && !this.complete) return html`<p class="graph-empty">${emptyMessage}</p>`;
+    if (!nodes.length && !this.graph.hasSourceNodes && !waiting && !this.complete) {
+      return html`<p class="graph-empty">${emptyMessage}</p>`;
+    }
 
     const width = INSET * 2 + STEP_X * (columns - 1) + NODE_WIDTH;
     const height = INSET * 2 + STEP_Y * (rows - 1) + NODE_HEIGHT;
@@ -206,9 +214,26 @@ class ReviewGraph extends LitElement {
   render() {
     const node = this.graph?.byId.get(this.selectedId);
     return html`
-      <div id="graph-view" class="graph-view" tabindex="0" aria-label="Dependency mind map" @scroll=${this.drawGraph}>
-        ${guard([this.graph, this.selectedId, this.frontierSourceId, this.spinnerNodeId, this.complete, this.emptyMessage],
-          () => this.graph ? this.renderMap() : nothing)}
+      <div class="graph-area">
+        ${this.graph?.hasSourceNodes ? html`
+          <div class="graph-visibility" role="group" aria-label="Graph visibility">
+            <span aria-hidden="true">Show</span>
+            <label>
+              <input type="checkbox" name="showFunctions" .checked=${this.visibility.showFunctions}
+                aria-controls="graph-view" @change=${this.changeVisibility}>
+              Functions
+            </label>
+            <label>
+              <input type="checkbox" name="showRequirements" .checked=${this.visibility.showRequirements}
+                aria-controls="graph-view" @change=${this.changeVisibility}>
+              Requirements
+            </label>
+          </div>
+        ` : nothing}
+        <div id="graph-view" class="graph-view" tabindex="0" aria-label="Dependency mind map" @scroll=${this.drawGraph}>
+          ${guard([this.graph, this.selectedId, this.frontierSourceId, this.spinnerNodeId, this.complete, this.emptyMessage],
+            () => this.graph ? this.renderMap() : nothing)}
+        </div>
       </div>
       <div id="review-divider" class="splitter" role="separator" tabindex="0"
         aria-label="Resize graph and details" aria-controls="graph-view" aria-orientation="vertical"

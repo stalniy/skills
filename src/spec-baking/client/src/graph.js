@@ -71,15 +71,27 @@ export const STEP_X = NODE_WIDTH + 1.25;
 export const STEP_Y = NODE_HEIGHT + 3;
 export const INSET = 1;
 
-export function graphLayout(review) {
-  const nodes = review ? graphNodes(review) : [];
+export function graphLayout(review, { showFunctions = true, showRequirements = true } = {}) {
+  const allNodes = review ? graphNodes(review) : [];
+  const hasSourceNodes = allNodes.some(node => !node.issue);
+  const nodes = allNodes.filter(node => {
+    if (node.status === "function") return showFunctions;
+    if (node.status === "source-requirement") return showRequirements;
+    return true;
+  });
+  const requirementGroups = new Map(showFunctions && !showRequirements
+    ? allNodes.filter(node => node.requirement).map(node => [node.id, node.links[0].from])
+    : []);
   const byId = new Map(nodes.map(node => [node.id, node]));
   const children = new Map([["", []], ...nodes.map(node => [node.id, []])]);
   const parents = new Map([["", []]]);
   const edges = [];
   for (const node of nodes) {
     const incoming = node.parents.filter(parent => byId.has(parent)).map(from => ({ from, kind: "prerequisite" }));
-    incoming.push(...node.links);
+    incoming.push(...node.links.filter(link => byId.has(link.from)));
+    const groups = new Set(node.links.map(link => requirementGroups.get(link.from)));
+    groups.delete(undefined);
+    for (const from of groups) incoming.push({ from, kind: "group" });
     if (!incoming.length) incoming.push({ from: "", kind: "group" });
     parents.set(node.id, incoming.map(edge => edge.from));
     for (const edge of incoming) {
@@ -97,7 +109,7 @@ export function graphLayout(review) {
       y: INSET + STEP_Y * row,
     });
   }));
-  return { nodes, byId, children, parents, edges, rows: rows.length, columns, points };
+  return { nodes, byId, children, parents, edges, rows: rows.length, columns, points, hasSourceNodes };
 }
 
 export function decisionPaths(graph, selectedId) {
