@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.9](https://github.com/stalniy/skills/compare/v0.0.8...v0.0.9) (2026-12-08)
+
+
+### Code Refactoring
+
+* changes the prompt for starting server so it is not marked as problematic by snyk ([#25](https://github.com/stalniy/skills/issues/25)) ([2510206](https://github.com/stalniy/skills/commit/251020631f98bf46e8ce5c09578ae51d2a3423a6))
+
 ## [0.0.8](https://github.com/stalniy/skills/compare/v0.0.7...v0.0.8) (2026-12-08)
 
 
