@@ -24,7 +24,7 @@ Use the documented commands, responses, and error messages to start, operate, an
 
 Set `$skill_dir` to the absolute path of the skill directory. Use absolute paths for the review directory (usually `.spec-oven/<spec-slug>/`) and source specification. Reuse those paths on resume. For a fresh pasted spec, replace `--spec "$spec_path"` with `--spec-stdin` and provide the text on stdin. Resume a pasted spec with `--spec "$review_dir/SPEC.md"`.
 
-Start the spec-baking server with permission to bind to 127.0.0.1. If the execution environment requires elevated permissions for loopback, request them on the first launch attempt.
+The review server needs to listen on 127.0.0.1, and the client needs to connect to its local port. Use the host’s normal permissions. If the host requires approval for either operation, or the sandbox blocks it and the host offers an approval flow, ask the user through that flow. Explain which local operation needs approval. If approval is denied or unavailable, report the blocker.
 
 Treat bin/spec-baking as an executable. Read its source only if a launcher error requires it. Use the existing frontend build.
 
@@ -35,8 +35,6 @@ Start the server in a retained background session.
 ```
 
 Add `--open` for browser mode. Read the first JSON line from stdout. Keep `session_file` for client commands. If `resumed` is false, capture the source specification and begin discovery. Otherwise follow the returned routing. On resume, fetch selected records with `status` when their contents are needed. Treat the session file contents and any browser launch URL printed to stderr as credentials. Keep one persistent server session per review and stop it when requested.
-
-If loopback access is restricted, use the applicable permission to start the listener and send local API requests. For dependency setup, see [restricted startup setup](api/README.md#startup-in-a-restricted-environment).
 
 ### Model events
 
