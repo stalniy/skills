@@ -241,13 +241,13 @@ class SpecReview extends LitElement {
             <h1>Spec review</h1>
             <code aria-label="Specification path">${this.snapshot?.specification_path}</code>
           </div>
-          ${this.snapshot?.active ? html`<p>Leaving this page ends the review session.</p>` : nothing}
-        </header>
-        <section class="review" aria-label="Review">
-          <header class="pane-heading">
+          ${this.snapshot?.active ? html`<p class="session-note">Leaving this page ends the review session.</p>` : nothing}
+          <div class="review-navigation">
             <review-tabs .view=${this.view} @review-view-change=${this.changeView}></review-tabs>
             <time id="review-duration" ?hidden=${!duration} datetime=${duration?.dateTime ?? nothing}>${duration?.label}</time>
-          </header>
+          </div>
+        </header>
+        <section class="review" aria-label="Review">
           ${this.renderActivity()}
           <review-graph
             id="graph-panel"
