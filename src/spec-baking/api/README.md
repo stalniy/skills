@@ -18,7 +18,9 @@ Reviews started without source capture use the original workflow. The model appl
 
 `POST /api/decision` takes `request_id`, `revision`, and the review `event`. For accept, edit, and defer, the server saves the decision in the request and returns an HTTP 200 receipt with `request_id`, `ok`, and `result`. Retry an interrupted submission with the same request ID and event to retrieve its original receipt. Clarification submissions return HTTP 202 with a request ID while the agent prepares an answer.
 
-`next` receives clarification requests and the current routing when a browser decision makes issues ready for application or recheck, or leaves the review ready for discovery. Decisions within a batch can be saved while the agent waits.
+A review-wide concern uses `{"action":"concern","question":"..."}` without an issue ID and returns HTTP 202. `next` returns the request ID, the event in `concern`, and earlier concern exchanges in `history`. The usual `{"request_id":"...","answer":"..."}` reply completes the request. Browser state exposes `pending_concern` and the saved exchanges in `concerns`.
+
+`next` also receives clarification requests and the current routing when a browser decision makes issues ready for application or recheck, or leaves the review ready for discovery. Decisions within a batch can be saved while the agent waits.
 
 ## Startup in a restricted environment
 

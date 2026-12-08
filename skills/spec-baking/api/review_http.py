@@ -33,7 +33,7 @@ PUBLIC_URLS = set({ "/session", "/api/session" })
 def validate_decision(event, actions):
     if not isinstance(event, dict) or not EVENT_VALIDATOR.is_valid(event):
         raise ValueError("Enter a valid review action")
-    if event["action"] not in actions.get(event.get("id"), []):
+    if event["action"] != "concern" and event["action"] not in actions.get(event.get("id"), []):
         raise ValueError("This action is no longer available")
 
 
@@ -50,9 +50,10 @@ def decision_actions(review):
     return frontier, actions
 
 
-def is_clarification(request):
+def chat_kind(request):
     event = request["event"]
-    return isinstance(event, dict) and event.get("action") == "clarify"
+    action = event.get("action") if isinstance(event, dict) else None
+    return {"clarify": "clarification", "concern": "concern"}.get(action)
 
 
 class ReviewServer(ThreadingHTTPServer):
@@ -67,6 +68,7 @@ class ReviewServer(ThreadingHTTPServer):
         self.source_snapshot = log.with_name("SOURCE.md")
         self.state = {"active": True,
                       "clarifications": {},
+                      "concerns": [],
                       "pending": False,
                       "specification_path": str(specification),
                       "agent_status_updates": [] }
@@ -100,19 +102,19 @@ class ReviewServer(ThreadingHTTPServer):
                 request = self.unanswered_requests.pop(request_id, None)
                 if request is not None:
                     self.browser_responses[request_id] = (request, entry)
-                self._record_clarification(entry)
+                self._record_chat_reply(entry)
             elif entry["type"] in ("agent", "progress") and "message" in entry:
                 self._append_agent_status(entry)
 
     def recover_browser_requests(self):
         with self.model_event_ready:
             for request in list(self.unanswered_requests.values()):
-                if not is_clarification(request):
+                if not chat_kind(request):
                     self._complete_browser_request(request, None, datetime.now(timezone.utc))
             self.pending_routing = None
             for request in reversed(self.unanswered_requests.values()):
-                if is_clarification(request):
-                    self._queue_clarification(request)
+                if chat_kind(request):
+                    self._queue_chat(request)
                     break
 
     def _record_conversation_entry(self, entry, received_at):
@@ -124,12 +126,15 @@ class ReviewServer(ThreadingHTTPServer):
         update = {"type": "progress", "message": entry["message"], "received_at": entry["received_at"]}
         self.state["agent_status_updates"] = [*self.state["agent_status_updates"], update]
 
-    def _record_clarification(self, response):
-        clarification = response.get("result", {}).get("clarification")
+    def _record_chat_reply(self, response):
+        result = response.get("result", {})
+        clarification = result.get("clarification")
         if clarification:
             issue_id = clarification["id"]
             threads = self.state["clarifications"]
             self.state["clarifications"] = {**threads, issue_id: [*threads.get(issue_id, []), clarification]}
+        if "concern" in result:
+            self.state["concerns"] = [*self.state["concerns"], result["concern"]]
 
     def restore_review(self):
         review = read_review(self.records)
@@ -271,7 +276,7 @@ class ReviewServer(ThreadingHTTPServer):
                 raise ValueError("Expected a browser request ID")
             if "answer" in payload:
                 if not isinstance(answer, str) or not answer.strip():
-                    raise ValueError("Expected a clarification answer")
+                    raise ValueError("Expected a non-empty answer")
                 answer = answer.strip()
             return self._respond_to_browser_request(request_id, answer, received_at)
         raise ValueError("Expected an event, a progress message, or a browser request ID with an optional answer")
@@ -282,9 +287,9 @@ class ReviewServer(ThreadingHTTPServer):
             request, response = cached if cached is not None else (self.unanswered_requests.get(request_id), None)
             if request is None:
                 raise ValueError(f"Unknown review request {request_id}")
-            if is_clarification(request):
+            if chat_kind(request):
                 if answer is None:
-                    raise ValueError("Supply the clarification answer in the answer field")
+                    raise ValueError("Supply the reply in the answer field")
             elif answer is not None:
                 raise ValueError("The browser request is a decision")
             if response is None:
@@ -298,17 +303,18 @@ class ReviewServer(ThreadingHTTPServer):
         response = self._apply_browser_request(request, answer, received_at)
         self.browser_responses[request_id] = (request, response)
         del self.unanswered_requests[request_id]
-        self._record_clarification(response)
+        self._record_chat_reply(response)
         if self.pending_request_id == request_id:
             self.pending_request_id = None
         if self.pending_request_id is None:
             self.state.update(revision=secrets.token_hex(16), response=response, error=response.get("error"),
-                              pending=False, pending_clarification=None)
+                              pending=False, pending_clarification=None, pending_concern=None)
         return response
 
-    def _queue_clarification(self, request):
+    def _queue_chat(self, request):
         self.pending_request_id = request["request_id"]
-        self.state.update(pending=True, error=None, pending_clarification=request["event"])
+        self.state.update(pending=True, error=None)
+        self.state[f"pending_{chat_kind(request)}"] = request["event"]
         self.model_event_ready.notify_all()
 
     def _publish_routing(self, result):
@@ -325,8 +331,12 @@ class ReviewServer(ThreadingHTTPServer):
         envelope = {"type": "response", "request_id": request_id}
         try:
             if answer is not None:
-                require(EVENT_VALIDATOR.is_valid(event), "Expected a valid clarification request")
-                result = {"clarification": {"id": event["id"], "question": event["question"], "answer": answer}}
+                kind = chat_kind(request)
+                require(kind and EVENT_VALIDATOR.is_valid(event), "Expected a valid chat request")
+                exchange = {"question": event["question"], "answer": answer}
+                if kind == "clarification":
+                    exchange["id"] = event["id"]
+                result = {kind: exchange}
             else:
                 require(isinstance(event, dict) and event.get("action") in ("accept", "edit", "defer"),
                         "Expected a browser decision")
@@ -349,7 +359,11 @@ class ReviewServer(ThreadingHTTPServer):
                 return self.close_event
             if self.pending_request_id is not None:
                 request = self.unanswered_requests[self.pending_request_id]
-                return {"request_id": self.pending_request_id, "clarification": request["event"]}
+                kind = chat_kind(request)
+                result = {"request_id": self.pending_request_id, kind: request["event"]}
+                if kind == "concern":
+                    result["history"] = self.state["concerns"]
+                return result
             self.routing_delivered = self.pending_routing is not None
             return self.pending_routing
 
@@ -428,9 +442,9 @@ class ReviewServer(ThreadingHTTPServer):
             request, response = cached if cached is not None else (self.unanswered_requests.get(request_id), None)
             if request is not None:
                 require(request["event"] == event, "This browser request ID belongs to another decision")
-                if is_clarification(request):
+                if chat_kind(request):
                     if response is None and self.pending_request_id is None and state["active"]:
-                        self._queue_clarification(request)
+                        self._queue_chat(request)
                     return response or {"request_id": request_id}
                 if response is not None:
                     return response
@@ -447,8 +461,8 @@ class ReviewServer(ThreadingHTTPServer):
                     "event": event,
                 }, received_at)
                 self.unanswered_requests[request_id] = request
-                if is_clarification(request):
-                    self._queue_clarification(request)
+                if chat_kind(request):
+                    self._queue_chat(request)
                     return {"request_id": request_id}
 
             return self._complete_browser_request(request, None, received_at)

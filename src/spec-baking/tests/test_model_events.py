@@ -707,6 +707,59 @@ class ModelEventsTest(unittest.TestCase):
         self.assertEqual(receipt["result"], latest["result"])
         self.assertEqual(self.request("/api/decision", retry, headers)[:2], (200, receipt))
 
+    def test_review_concerns_can_explain_or_reopen_a_completed_review(self):
+        headers = {"Cookie": self.browser_cookie(), "Origin": self.origin}
+        self.assertEqual(self.model({"event": {"action": "finish"}})[0], 200)
+
+        def submit_concern(question, expected_status=202):
+            state = self.request("/api/state", headers=headers)[1]
+            payload = {"request_id": str(uuid4()), "revision": state["revision"],
+                       "event": {"action": "concern", "question": question}}
+            status, data, _ = self.request("/api/decision", payload, headers)
+            self.assertEqual(status, expected_status, data)
+            return payload
+
+        submit_concern("  ", 400)
+        first = submit_concern("Is archiving in scope?")
+        self.assertEqual(self.request(NEXT_EVENT, headers=self.model_headers)[:2], (200, {
+            "request_id": first["request_id"], "concern": first["event"], "history": [],
+        }))
+        submit_concern("Should a second request wait?", 400)
+        reply = {"request_id": first["request_id"], "answer": "The scope excludes archiving."}
+        _, response = self.model(reply)
+        self.assertEqual(self.model(reply), (200, response))
+        state = self.request("/api/state", headers=headers)[1]
+        self.assertEqual(state["concerns"], [response["concern"]])
+        self.assertIsNone(state["pending_concern"])
+        self.assertEqual(state["review"]["status"], "complete")
+
+        second = submit_concern("What about deleting shared drafts?")
+        self.server.terminate()
+        self.server.wait(timeout=5)
+        self.url, self.token, _, _ = self.launch(self.directory, browser=True)
+        self.model_headers = {"Authorization": f"Bearer {self.token}", "Origin": self.url.geturl()}
+        state = self.request("/api/state", headers=self.model_headers)[1]
+        self.assertEqual(state["pending_concern"], second["event"])
+        self.assertEqual(self.request(NEXT_EVENT, headers=self.model_headers)[:2], (200, {
+            "request_id": second["request_id"], "concern": second["event"], "history": [response["concern"]],
+        }))
+        issue = {
+            "id": "I1", "depends_on": [], "issue": "Who can delete a shared draft?",
+            "recommendation": "Only the owner can delete a shared draft.",
+            "rationale": "Protect work shared with collaborators.", "evidence": "Shared drafts have owners.",
+            "verification": "Check who can delete a shared draft.",
+            "strategic_impact_value": "high", "strategic_impact_reason": "Changes available actions",
+            "cost_value": "high", "cost_reason": "Deletion is irreversible",
+            "externally_observable_value": True, "externally_observable_reason": "Visible to collaborators",
+        }
+        self.assertEqual(self.model({"event": {"action": "submit", "issues": [issue]}})[1]["frontier"], ["I1"])
+        status, added = self.model({"request_id": second["request_id"], "answer": "I added I1 for deletion."})
+        self.assertEqual(status, 200)
+        state = self.request("/api/state", headers=self.model_headers)[1]
+        self.assertEqual(state["concerns"], [response["concern"], added["concern"]])
+        self.assertEqual(state["frontier"], ["I1"])
+        self.assertFalse(state["pending"])
+
     def test_model_events_apply_and_answer_browser_requests(self):
         headers = {"Cookie": self.browser_cookie(), "Origin": self.origin}
         client = [sys.executable, API / "model_events.py", "--session", self.session]

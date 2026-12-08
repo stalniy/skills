@@ -132,10 +132,16 @@ class SpecReview extends LitElement {
     return Boolean(this.snapshot?.pending || this.submission);
   }
 
+  get waitingForReply() {
+    const action = this.submission?.event.action;
+    return this.snapshot?.pending_clarification || this.snapshot?.pending_concern
+      || action === "clarify" || action === "concern";
+  }
+
   get frontierSourceId() {
     const state = this.snapshot;
     if (!state) return this.readError ? null : "";
-    if (!state.active || state.pending_clarification || this.submission?.event.action === "clarify") return null;
+    if (!state.active || this.waitingForReply) return null;
     if (this.submission) return this.submission.event.id;
     if (state.error) return null;
     if (state.pending || (state.review?.status !== "complete" && !state.frontier.length)) {
@@ -156,7 +162,7 @@ class SpecReview extends LitElement {
     if (error) return { message: error, error: true };
     if (!state) return { message: "Loading the review…" };
     if (!state.active) return { message: "The review watcher has stopped. Resume the review in chat." };
-    if (state.pending_clarification || this.submission?.event.action === "clarify") {
+    if (this.waitingForReply) {
       return { message: "Request sent. Waiting for the agent." };
     }
     if (this.submission) return { message: "Saving decision…" };
@@ -172,14 +178,15 @@ class SpecReview extends LitElement {
 
   async submit(event, revision) {
     const state = this.snapshot;
-    if (!state?.active || this.busy || revision !== state.revision || !state.actions[event.id]?.includes(event.action)) {
+    const available = event.action === "concern" || state?.actions[event.id]?.includes(event.action);
+    if (!state?.active || this.busy || revision !== state.revision || !available) {
       throw new Error("The review has changed. Check the current decision and try again.");
     }
     this.actionError = "";
     const attempt = { event, revision, requestId: crypto.randomUUID() };
     const payload = { revision, event, request_id: attempt.requestId };
     this.submission = attempt;
-    if (event.action !== "clarify") this.frontierOrigin = event.id;
+    if (!this.waitingForReply) this.frontierOrigin = event.id;
     try {
       const receipt = await request("/api/decision", payload).catch(error => {
         if (!(error instanceof ReviewConnectionError)) throw error;
@@ -252,7 +259,13 @@ class SpecReview extends LitElement {
           ${this.snapshot?.active ? html`<p class="session-note">Leaving this page ends the review session.</p>` : nothing}
           <div class="review-navigation">
             <review-tabs .view=${this.view} @review-view-change=${this.changeView}></review-tabs>
-            <time id="review-duration" ?hidden=${!duration} datetime=${duration?.dateTime ?? nothing}>${duration?.label}</time>
+            <div class="review-navigation-actions">
+              <time id="review-duration" ?hidden=${!duration} datetime=${duration?.dateTime ?? nothing}>${duration?.label}</time>
+              ${this.snapshot?.active || this.snapshot?.concerns?.length ? html`
+                <button type="button" aria-haspopup="dialog"
+                  @click=${() => this.querySelector("review-action-dialog").open("concern")}>Raise a concern</button>
+              ` : nothing}
+            </div>
           </div>
         </header>
         <section class="review" aria-label="Review">
