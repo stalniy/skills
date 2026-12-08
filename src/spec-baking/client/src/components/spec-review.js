@@ -13,6 +13,7 @@ class SpecReview extends LitElement {
   static properties = {
     snapshot: { state: true },
     graph: { state: true },
+    graphVisibility: { state: true },
     selectedId: { state: true },
     view: { state: true },
     specification: { state: true },
@@ -29,6 +30,7 @@ class SpecReview extends LitElement {
     super();
     this.snapshot = null;
     this.graph = graphLayout(null);
+    this.graphVisibility = { showFunctions: true, showRequirements: true };
     this.selectedId = null;
     this.view = "graph";
     this.now = Date.now();
@@ -102,13 +104,19 @@ class SpecReview extends LitElement {
     const graphVersion = JSON.stringify(snapshot.review);
     if (graphVersion !== this.graphVersion) {
       this.graphVersion = graphVersion;
-      this.graph = graphLayout(snapshot.review);
+      this.graph = graphLayout(snapshot.review, this.graphVisibility);
       const id = firstQuestion || afterDecision ? snapshot.frontier[0] : this.selectedId;
       this.selectedId = this.graph.byId.has(id) ? id : null;
     }
     this.snapshot = snapshot;
     this.settleSubmission();
     if (this.view === "spec" && revisionChanged) this.loadSpecification();
+  }
+
+  changeGraphVisibility(event) {
+    this.graphVisibility = { ...this.graphVisibility, ...event.detail };
+    this.graph = graphLayout(this.snapshot?.review, this.graphVisibility);
+    if (!this.graph.byId.has(this.selectedId)) this.selectedId = null;
   }
 
   settleSubmission() {
@@ -256,6 +264,7 @@ class SpecReview extends LitElement {
             aria-labelledby="graph-tab"
             ?hidden=${this.view !== "graph"}
             .graph=${this.graph}
+            .visibility=${this.graphVisibility}
             .selectedId=${this.selectedId}
             .frontierSourceId=${this.frontierSourceId}
             .spinnerNodeId=${this.spinnerNodeId}
@@ -266,6 +275,7 @@ class SpecReview extends LitElement {
             .busy=${this.busy}
             .clarification=${this.snapshot?.clarifications[node?.id]?.at(-1)}
             @decision-select=${event => { this.selectedId = event.detail; }}
+            @graph-visibility-change=${this.changeGraphVisibility}
             @review-action=${this.chooseAction}
           ></review-graph>
           <review-specification id="spec-panel" class="review-panel spec-panel" role="tabpanel"
