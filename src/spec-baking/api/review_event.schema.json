@@ -44,6 +44,14 @@
       }
     },
     {
+      "required": ["question"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "concern" },
+        "question": { "$ref": "#/$defs/text" }
+      }
+    },
+    {
       "required": ["id", "reason", "boundary"],
       "properties": {
         "action": { "const": "defer" },

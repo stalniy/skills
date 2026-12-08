@@ -20,7 +20,7 @@ class ReviewActionDialog extends LitElement {
   }
 
   updated() {
-    const version = this.clarification?.version;
+    const version = this.chat?.version;
     if (version !== this.lastThreadVersion) {
       this.lastThreadVersion = version;
       const log = this.querySelector("#clarification-thread");
@@ -28,31 +28,36 @@ class ReviewActionDialog extends LitElement {
     }
   }
 
-  get clarification() {
-    if (this.draft?.action !== "clarify") return null;
+  get chat() {
+    const { action, id } = this.draft ?? {};
+    const concern = action === "concern";
+    if (!concern && action !== "clarify") return null;
     const state = this.snapshot;
-    const { id } = this.draft;
-    const exchanges = state.clarifications[id] ?? [];
-    const pending = state.active ? state.pending_clarification ?? this.submission?.event : null;
-    const question = pending?.action === "clarify" && pending.id === id ? pending.question : null;
-    const available = state.active && state.actions[id]?.includes("clarify");
-    const status = !available ? "Clarification is no longer available for this issue."
+    const exchanges = (concern ? state.concerns : state.clarifications[id]) ?? [];
+    const pending = state.active ? state.pending_concern ?? state.pending_clarification ?? this.submission?.event : null;
+    const question = pending?.action === action && pending.id === id ? pending.question : null;
+    const available = state.active && (concern || state.actions[id]?.includes(action));
+    const unavailable = concern ? "Resume the review in chat to send another message."
+      : "Clarification is no longer available for this issue.";
+    const status = !available ? unavailable
       : this.busy && !question ? "Waiting for the agent…" : "";
-    return { exchanges, question, available, status, version: JSON.stringify([id, exchanges, question]) };
+    const label = concern ? "Conversation about review concerns" : "Clarification conversation";
+    return { exchanges, question, available, status, label, version: JSON.stringify([action, id, exchanges, question]) };
   }
 
-  async open(action, node) {
+  async open(action, node = {}) {
     const { id } = node;
     const state = this.snapshot;
     const hasThread = state.clarifications[id]?.length || state.pending_clarification?.id === id
       || (this.submission?.event.action === "clarify" && this.submission.event.id === id);
     const fields = {
-      edit: ["Edit", "Revised decision", node.decision],
-      defer: ["Mark out of scope", "Reason", ""],
-      clarify: ["Clarify", "Clarification request", hasThread ? "" : `Please clarify ${id}, I don't understand`],
+      edit: [`Edit ${id}`, "Revised decision", node.decision],
+      defer: [`Mark out of scope ${id}`, "Reason", ""],
+      clarify: [`Clarify ${id}`, "Clarification request", hasThread ? "" : `Please clarify ${id}, I don't understand`],
+      concern: ["Raise a concern", "What did the review miss?", ""],
     };
     const [title, label, value] = fields[action];
-    const draft = { action, id, revision: state.revision, title: `${title} ${id}`, label };
+    const draft = { action, id, revision: state.revision, title, label };
     this.draft = draft;
     this.draftValue = value;
     this.draftBoundary = "";
@@ -79,11 +84,12 @@ class ReviewActionDialog extends LitElement {
     if (!this.draft || this.saving) return;
     const draft = this.draft;
     const { action, id, revision } = draft;
-    const clarify = action === "clarify";
+    const chat = action === "clarify" || action === "concern";
     const value = this.draftValue.trim();
     const fields = {
       edit: { decision: value },
       clarify: { question: value },
+      concern: { question: value },
       defer: { reason: value, boundary: this.draftBoundary.trim() },
     }[action];
     const dialog = this.querySelector("#action-dialog");
@@ -92,9 +98,9 @@ class ReviewActionDialog extends LitElement {
     this.dialogError = "";
     try {
       if (Object.values(fields).some(field => !field)) throw new Error("Complete the required fields.");
-      await this.submitDecision({ action, id, ...fields }, clarify ? this.snapshot.revision : revision);
+      await this.submitDecision({ action, id, ...fields }, chat ? this.snapshot.revision : revision);
       if (!isCurrent()) return;
-      if (clarify) {
+      if (chat) {
         if (this.draftValue.trim() === value) this.draftValue = "";
         this.querySelector("#action-value").focus();
       } else {
@@ -109,7 +115,7 @@ class ReviewActionDialog extends LitElement {
 
   renderThread(thread) {
     return html`
-      <div id="clarification-thread" class="clarification-thread" role="log" aria-label="Clarification conversation"
+      <div id="clarification-thread" class="clarification-thread" role="log" aria-label=${thread?.label ?? nothing}
         ?hidden=${!thread?.exchanges.length && !thread?.question}>
         ${guard([thread?.version], () => {
           if (!thread) return nothing;
@@ -135,14 +141,15 @@ class ReviewActionDialog extends LitElement {
 
   render() {
     const draft = this.draft;
-    const thread = this.clarification;
+    const thread = this.chat;
     const defer = draft?.action === "defer";
     return html`
       <dialog id="action-dialog" aria-labelledby="action-title" @close=${this.resetDialog}>
         <form class="dialog-form" @submit=${this.saveDialog}>
           <h2 id="action-title">${draft?.title}</h2>
           ${this.renderThread(thread)}
-          <label for="action-value">${draft?.label}</label>
+          <label for="action-value">${draft?.action === "concern" && thread?.exchanges.length
+            ? "Follow-up message" : draft?.label}</label>
           <textarea id="action-value" rows=${thread ? 3 : 6} required ?readonly=${thread && !thread.available}
             .value=${this.draftValue ?? ""} @input=${event => { this.draftValue = event.target.value; }}></textarea>
           <div ?hidden=${!defer}>
