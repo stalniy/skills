@@ -186,7 +186,10 @@ class ReviewDecision extends LitElement {
     if (!node) return nothing;
     return html`
       <header class="decision-toolbar">
-        <span class="decision-meta">${node.status === "function" ? statusLabel(node) : `${node.id} · ${statusLabel(node)}`}</span>
+        <p class="decision-context">
+          ${node.status !== "function" ? html`<code>${node.id}</code>` : nothing}
+          <span class="item-status" data-status=${node.status}>${statusLabel(node)}</span>
+        </p>
         <button type="button" aria-label="Clear graph selection" @click=${this.clearSelection}>Close</button>
       </header>
       <div class="graph-detail">

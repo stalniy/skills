@@ -20,8 +20,10 @@ class ReviewSpecification extends LitElement {
       if (this.error) return html`<p class="review-empty" role="alert">${this.error}</p>`;
       if (spec) {
         return html`
-          <code class="spec-path">${spec.path}</code>
-          ${markdown(spec.text, true)}
+          <article class="spec-document">
+            <code class="spec-path">${spec.path}</code>
+            ${markdown(spec.text, true)}
+          </article>
         `;
       }
 

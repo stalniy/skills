@@ -33,7 +33,7 @@ class ReviewTabs extends LitElement {
   render() {
     return html`
       <div class="review-tabs" role="tablist" aria-label="Review view">
-        ${[["graph", "Graph"], ["spec", "Spec"]].map(([view, label]) => html`
+        ${[["graph", "Graph"], ["spec", "Specification"]].map(([view, label]) => html`
           <button type="button" id=${`${view}-tab`}
             role="tab"
             data-view=${view}

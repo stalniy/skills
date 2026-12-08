@@ -66,6 +66,11 @@ class ReviewGraph extends LitElement {
   }
 
   updated(changed) {
+    if (changed.has("selectedId") || changed.has("graph")) {
+      this.querySelector('button[aria-pressed="true"]')?.scrollIntoView({
+        block: "nearest", inline: "nearest", behavior: "instant", container: "nearest",
+      });
+    }
     if (changed.has("graph")) this.animateNewNodes(changed.get("graph"));
     if (["graph", "selectedId", "frontierSourceId", "complete"].some(property => changed.has(property))) {
       this.drawGraph();
@@ -108,6 +113,12 @@ class ReviewGraph extends LitElement {
 
   selectDecision(id) {
     this.dispatchEvent(new CustomEvent("decision-select", { detail: id }));
+  }
+
+  clearSelection() {
+    const selected = this.querySelector('button[aria-pressed="true"]');
+    this.selectDecision(null);
+    selected?.focus();
   }
 
   resizeGraph(pixels) {
@@ -215,7 +226,7 @@ class ReviewGraph extends LitElement {
         .active=${this.active}
         .busy=${this.busy}
         .clarification=${this.clarification}
-        @decision-clear=${() => this.selectDecision(null)}></review-decision>
+        @decision-clear=${this.clearSelection}></review-decision>
     `;
   }
 }
