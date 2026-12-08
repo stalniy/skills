@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.8](https://github.com/stalniy/skills/compare/v0.0.7...v0.0.8) (2026-12-08)
+
+
+### Features
+
+* adds impeccable ai skill ([#24](https://github.com/stalniy/skills/issues/24)) ([565a0e8](https://github.com/stalniy/skills/commit/565a0e8cfb808483ce441f9f219449210462b72a))
+* adds possibility to raise not asked concern ([#23](https://github.com/stalniy/skills/issues/23)) ([671239d](https://github.com/stalniy/skills/commit/671239d8b1f70939d7dfd816e80150bc3ddd7e09))
+* adds toggles for functions nad requirements nodes ([#22](https://github.com/stalniy/skills/issues/22)) ([a9920f4](https://github.com/stalniy/skills/commit/a9920f47e847f845d0d836341083689ec5d729e2))
+* consolidates model conversation and review status ([#19](https://github.com/stalniy/skills/issues/19)) ([d83b70c](https://github.com/stalniy/skills/commit/d83b70ca6d173ca42feaad61d0803222b9f82280))
+* improves design ([#21](https://github.com/stalniy/skills/issues/21)) ([47fd11a](https://github.com/stalniy/skills/commit/47fd11a506979b62d6dee8a969384f442d829d80))
+
 ## [0.0.7](https://github.com/stalniy/skills/compare/v0.0.6...v0.0.7) (2026-12-07)
 
 
