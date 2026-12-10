@@ -4,9 +4,12 @@
 # ///
 """Exercise model events against the real loopback review server."""
 
+import base64
+import hashlib
 import http.client
 import json
 import os
+import re
 import select
 import shlex
 import subprocess
@@ -510,9 +513,14 @@ class ModelEventsTest(unittest.TestCase):
                 self.assertEqual(stream.readline(), b"")
 
     def test_browser_sign_in_uses_the_review_client(self):
-        status, launch, _ = self.request("/session", raw=True)
+        status, launch, headers = self.request("/session", raw=True)
         self.assertIn(status, (200, 503))
         self.assertNotIn(self.bootstrap.encode(), launch)
+        if status == 200:
+            scripts = re.findall(rb"<script>(.*?)</script>", launch, re.DOTALL)
+            self.assertEqual(len(scripts), 1)
+            digest = base64.b64encode(hashlib.sha256(scripts[0]).digest()).decode("ascii")
+            self.assertIn(f"'sha256-{digest}'", headers["Content-Security-Policy"])
         self.assertEqual(self.request("/api/state")[0], 401)
         cookie = {"Cookie": self.browser_cookie()}
         self.assertEqual(self.request("/", headers=cookie, raw=True)[:2], (status, launch))

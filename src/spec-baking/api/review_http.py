@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from acceptance_criteria import write_criteria
@@ -28,6 +29,7 @@ MAX_PENDING_SNAPSHOTS = 64
 SESSION_IDLE_SECONDS = 60 * 60
 IDLE_CLOSE_REASON = "inactive_too_long"
 PUBLIC_URLS = set({ "/session", "/api/session" })
+INLINE_SCRIPT_SHA256 = Path(__file__).with_name("review_csp.txt").read_text(encoding="ascii").strip()
 
 
 def validate_decision(event, actions):
@@ -484,9 +486,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
-        # The script hash matches the inline launch URL cleanup in client/index.html.
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                         "script-src 'self' 'sha256-DN74Y6/o1je0dCI5BqZQFhGaIrGrOBf6ek+7fmW7FdI='; "
+                         f"script-src 'self' '{INLINE_SCRIPT_SHA256}'; "
                          "base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'")
         for name, value in headers:
             self.send_header(name, value)
