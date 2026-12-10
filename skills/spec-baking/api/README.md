@@ -34,4 +34,4 @@ uv pip install --python "$spec_baking_venv/bin/python" -r "$skill_dir/api/server
 "$spec_baking_venv/bin/python" "$skill_dir/api/server.py" --help
 ```
 
-The launcher uses `"$spec_baking_venv/bin/python"` for the server. The model-events client uses the standard library and runs with `python3`. The interpreter uses the installed dependencies without contacting the package index and avoids the PyInstaller launcher's macOS semaphore requirement. Both chat and browser modes require permission to bind to `127.0.0.1` and send requests to the resulting local port. If the sandbox denies loopback, use a permitted launch and local requests.
+The launcher uses `"$spec_baking_venv/bin/python"` for the server. The model-events client uses the standard library and runs with `python3`. The interpreter uses the installed dependencies without contacting the package index and avoids the PyInstaller launcher's macOS semaphore requirement. Both chat and browser modes require permission to bind to `127.0.0.1` and send requests to the resulting local port. If the host requires approval for loopback access, follow the Start the server section of the spec-baking skill.
