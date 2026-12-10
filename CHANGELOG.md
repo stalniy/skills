@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.10](https://github.com/stalniy/skills/compare/v0.0.9...v0.0.10) (2026-12-10)
+
+
+### Bug Fixes
+
+* enforce model events next loop while server is up running ([#30](https://github.com/stalniy/skills/issues/30)) ([6fd8609](https://github.com/stalniy/skills/commit/6fd8609cdd04b64ae5fe24dbcf9b37e3428b1cfd))
+* ensure model starts browser when spec review is requested and fixes sha256 divergance for session-launch.js ([#28](https://github.com/stalniy/skills/issues/28)) ([be17221](https://github.com/stalniy/skills/commit/be172217244595ab06ed1790f8f109d5f1bfb6ff))
+
 ## [0.0.9](https://github.com/stalniy/skills/compare/v0.0.8...v0.0.9) (2026-12-08)
 
 
