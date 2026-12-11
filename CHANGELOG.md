@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.11](https://github.com/stalniy/skills/compare/v0.0.10...v0.0.11) (2026-12-11)
+
+
+### Bug Fixes
+
+* adds explicit instruction to wait on empty next response ([#31](https://github.com/stalniy/skills/issues/31)) ([694c2fa](https://github.com/stalniy/skills/commit/694c2fae24964ff8e39e61a1aeb7dfb979a84299))
+
 ## [0.0.10](https://github.com/stalniy/skills/compare/v0.0.9...v0.0.10) (2026-12-10)
 
 
