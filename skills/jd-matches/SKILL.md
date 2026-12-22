@@ -25,11 +25,20 @@ Use the candidate's master resume and the target job description. Incorporate op
    | Missing | The supplied material contains no supporting evidence. |
 
    A missing match means evidence is absent from the material, not proof that the candidate lacks the qualification. For semantic matches, explain the connection; related technology names alone do not establish equivalence.
-3. Calculate must-have and nice-to-have coverage using **explicit + semantic** matches as the numerator and all distinct requirements in that category as the denominator. Keep unclear and missing matches outside the numerator. Show a category with no requirements as `N/A (0 requirements)`.
-4. Identify relevant job-description keywords absent from the resume. Distinguish terminology gaps with supporting evidence from qualifications whose evidence is unclear or missing. A keyword gap alone does not establish a qualification gap.
-5. Suggest precise edits that bring relevant evidence forward. Prioritize critical must-haves and responsibilities, then useful terminology improvements. When an edit relies on supplied background outside the resume, identify that source.
+3. Identify the main problem the company wants this hire to solve. Start with the job description. If it leaves the problem unclear, spawn a subagent to research the company online and return credible sources linking a specific problem to this role. Keep this research separate from requirement coverage.
+4. Calculate must-have and nice-to-have coverage using **explicit + semantic** matches as the numerator and all distinct requirements in that category as the denominator. Keep unclear and missing matches outside the numerator. Show a category with no requirements as `N/A (0 requirements)`.
+5. Identify relevant job-description keywords absent from the resume. Distinguish terminology gaps with supporting evidence from qualifications whose evidence is unclear or missing. A keyword gap alone does not establish a qualification gap.
+6. Suggest precise edits that bring relevant evidence forward. Prioritize critical must-haves and responsibilities, then useful terminology improvements. When an edit relies on supplied background outside the resume, identify that source.
 
 ## Output
+
+### Company's main pain point
+
+State the problem and explain how the role would address it. Cite the relevant wording from the job description or link to supporting sources. If the connection is inferred, label it **Best guess** and explain the evidence behind it. If even a guess lacks support, say the pain point could not be determined.
+
+### How the candidate could help
+
+Suggest a concrete way the candidate could address the pain point. Cite the relevant role or project in the supplied candidate material, describe what the candidate did and any documented outcome, and explain why that experience applies here. If the pain point is a **Best guess**, make the recommendation conditional. If the problem is unknown or the candidate's experience offers no clear support, identify the missing evidence and ask a focused follow-up question.
 
 ### Match assessment
 
