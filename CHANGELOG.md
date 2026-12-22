@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.12](https://github.com/stalniy/skills/compare/v0.0.11...v0.0.12) (2026-12-22)
+
+
+### Features
+
+* adds main pain point detection at jd matches skill ([#33](https://github.com/stalniy/skills/issues/33)) ([039d656](https://github.com/stalniy/skills/commit/039d656cc638e158cbfd2a07d80830574579d7aa))
+
 ## [0.0.11](https://github.com/stalniy/skills/compare/v0.0.10...v0.0.11) (2026-12-11)
 
 
